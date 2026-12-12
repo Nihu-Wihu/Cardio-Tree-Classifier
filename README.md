@@ -1,7 +1,8 @@
 # Cardiotree Classifier
 
-Demo -->
-Screenshot: 
+<img width="607" height="309" alt="Screenshot2026-12-031 31 04PM" src="https://github.com/user-attachments/assets/ccffa292-b4d3-473f-a495-fe23c95b5e81" />
+
+Demo --> https://colab.research.google.com/drive/1yGQxA1PXU--ZN7XRmNPNUmRl99EeY5JL?usp=sharing
 
 A machine learning project that trains a Decision Tree Classifier on the **Indicators of Heart Disease** dataset to predict whether a patient has heart disease based on health and lifestyle factors.
 
