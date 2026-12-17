@@ -2,20 +2,9 @@
 
 <img width="607" height="309" alt="Screenshot2026-12-031 31 04PM" src="https://github.com/user-attachments/assets/ccffa292-b4d3-473f-a495-fe23c95b5e81" />
 
-Demo --> https://github.com/Nihu-Wihu/Cardio-Tree-Classifier/archive/refs/heads/main.zip
+Demo --> https://nihu-wihu.github.io/Cardio-Tree-Classifier/
 
 A machine learning project that trains a Decision Tree Classifier on the **Indicators of Heart Disease** dataset to predict whether a patient has heart disease based on health and lifestyle factors.
-
-### How to Run the Demo
-1. Download and unzip the project using the **Demo** link above.
-2. Open a terminal inside the unzipped `Cardio-Tree-Classifier-main` folder.
-3. Install the required libraries and run the script:
-   ```bash
-   pip install -r requirements.txt
-   python app.py
-   ```
-4. Follow the `Press Enter to continue.` prompts in the terminal to step through the data preprocessing, accuracy scores, decision tree rules, and feature importance chart.
-
 
 ### Project Features
 This project:
