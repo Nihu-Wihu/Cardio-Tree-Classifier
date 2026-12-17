@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Cardiotree Classifier</title>
+  <link rel="stylesheet" href="https://pyscript.net/releases/2024.11.1/core.css">
+  <script type="module" src="https://pyscript.net/releases/2024.11.1/core.js"></script>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 960px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      line-height: 1.5;
+    }
+    #output {
+      white-space: pre-wrap;
+      background: #f6f8fa;
+      padding: 1rem;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.9rem;
+      overflow-x: auto;
+    }
+    #plots img {
+      max-width: 100%;
+      margin-top: 1.5rem;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+    }
+    .py-warning {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <h1>Cardiotree Classifier</h1>
+  <p id="status">Loading Python environment, scikit-learn, and dataset... (this may take a few seconds)</p>
+  <div id="output"></div>
+  <div id="plots"></div>
+
+  <script type="py" config='{"packages":["pandas","matplotlib","scikit-learn"], "files":{"./heartDisease_2020_sampling.csv":"./heartDisease_2020_sampling.csv"}}'>
+    import io
+    import sys
+    import warnings
+    import traceback
+
+    # Temporarily silence stderr just during pandas import
+    _real_stderr = sys.stderr
+    sys.stderr = io.StringIO()
+    warnings.simplefilter("ignore")
+
+    import pandas as pd
+
+    # Restore stderr afterward so real errors still show up
+    sys.stderr = _real_stderr
+
+    import matplotlib.pyplot as plt
+    from sklearn import preprocessing, tree
+    from sklearn.model_selection import train_test_split
+    from sklearn.tree import DecisionTreeClassifier
+    from sklearn.metrics import accuracy_score, confusion_matrix
+    from pyscript import display, document
+
+    status_el = document.getElementById("status")
+
+    # Helper functions from GWCutilities.py
+    def labelEncoder(df, colsList):
+        le = preprocessing.LabelEncoder()
+        for col in colsList:
+            df[col] = le.fit_transform(df[col])
+        return df
+
+    def oneHotEncoder(df, colsList):
+        one_hot_encoder = preprocessing.OneHotEncoder(sparse_output=False)
+        encoded_data = one_hot_encoder.fit_transform(df[colsList])
+        encoded_df = pd.DataFrame(
+            encoded_data,
+            columns=one_hot_encoder.get_feature_names_out(colsList)
+        )
+        new_df = pd.concat([df.drop(colsList, axis=1), encoded_df], axis=1)
+        return new_df
+
+    def formatTree(clf, cols):
+        return tree.export_text(
+            clf,
+            feature_names=list(cols),
+            class_names=['No Heart Disease', 'Heart Disease'],
+            show_weights=True
+        )
+
+    try:
+        pd.set_option('display.max_columns', None)
+        pd.set_option('max_colwidth', None)
+
+        output_lines = []
+        def log(text=""):
+            output_lines.append(str(text))
+
+        # Read the dataset
+        df = pd.read_csv("./heartDisease_2020_sampling.csv")
+
+        log("We will be performing data analysis on this Indicators of Heart Disease Dataset. Here is a sample of it:\n")
+        log(df.head())
+        log("\n" + "="*60 + "\n")
+
+        # Data Cleaning: Label encode
+        label_cols = [col for col in [
+            "HeartDisease", "Smoking", "AlcoholDrinking", "Stroke",
+            "DiffWalking", "Sex", "AgeCategory", "Diabetic",
+            "PhysicalActivity", "GenHealth", "Asthma", "KidneyDisease", "SkinCancer"
+        ] if col in df.columns]
+
+        df = labelEncoder(df, label_cols)
+        log("Here is a preview of the dataset after label encoding:\n")
+        log(df.head())
+        log("\n" + "="*60 + "\n")
+
+        # One hot encode Race
+        df = oneHotEncoder(df, ["Race"])
+        log("Here is a preview of the dataset after one hot encoding. This will be the dataset used for data analysis:\n")
+        log(df.head())
+        log("\n" + "="*60 + "\n")
+
+        # Create and train Decision Tree Model
+        X = df.drop("HeartDisease", axis=1)
+        y = df["HeartDisease"]
+
+        X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=42)
+
+        clf = DecisionTreeClassifier(max_depth=4, class_weight="balanced")
+        clf = clf.fit(X_train, y_train)
+
+        # Test accuracy & confusion matrix
+        test_predictions = clf.predict(X_test)
+        test_acc = accuracy_score(y_test, test_predictions)
+        log("The accuracy with the testing data set of the Decision Tree is: " + str(test_acc))
+
+        cm = confusion_matrix(y_test, test_predictions, labels=[1, 0])
+        log("The confusion matrix of the tree is:")
+        log(cm)
+
+        # Training accuracy
+        train_predictions = clf.predict(X_train)
+        train_acc = accuracy_score(y_train, train_predictions)
+        log("The accuracy with the training data set of the Decision Tree is: " + str(train_acc))
+        log("\n" + "="*60 + "\n")
+
+        # Application & considerations
+        log("Below is another application of decision trees and considerations for using them:\n")
+        log("Application (Music & Streaming): A music streaming service can use a Decision Tree to recommend new songs or playlists to listeners based on features like tempo, genre, skip rate, and time of day.")
+        log("Three factors to be careful of so the model performs fairly:")
+        log("1. Representation & Bias in Training Data: If the training dataset mostly contains mainstream pop songs, the model will under-recommend independent or diverse artists.")
+        log("2. Balancing Class Weights & Edge Cases: If a user rarely hits 'Like' compared to skipping tracks, unadjusted class weights could cause the tree to predict 'Dislike' for almost every song.")
+        log("3. Overfitting (Max Depth): Setting max_depth too high makes the tree memorize past listening habits instead of generalizing well to new music.")
+        log("\n" + "="*60 + "\n")
+
+        # Text representation of the Decision Tree
+        log("Below is a text representation of how the Decision Tree makes choices:\n")
+        log(formatTree(clf, X.columns))
+        log("\n" + "="*60 + "\n")
+
+        # Feature importance table
+        feature_importance = pd.DataFrame(clf.feature_importances_, index=X.columns, columns=["Importance"])
+        log("Feature Importance:\n")
+        log(feature_importance)
+
+        display("\n".join(output_lines), target="output", append=False)
+
+        # Plot feature importance
+        fig, ax = plt.subplots(figsize=(10, 6))
+        feature_importance.plot(kind="bar", title="Feature Importance", legend=False, ax=ax)
+        ax.set_ylabel("Importance")
+        ax.set_xlabel("Feature")
+        plt.xticks(rotation=45, ha="right")
+        plt.tight_layout()
+
+        display(fig, target="plots")
+        status_el.innerText = "Analysis complete!"
+    except Exception:
+        status_el.innerText = "Something went wrong:"
+        display(traceback.format_exc(), target="output", append=False)
+  </script>
+</body>
+</html>
